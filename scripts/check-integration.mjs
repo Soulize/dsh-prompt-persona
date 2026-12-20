@@ -60,7 +60,7 @@ class FakeLoader extends Service {
     super(ctx, 'loader')
   }
   entries() {
-    return [{ options: { name: '@deepseek-ai/dsh-system-prompt', config: { personaPrefix: DEPLOY } } }]
+    return [{ options: { name: '@deepseek-ai/dsh-system-prompt', config: { personaPrefix: createVolatile(DEPLOY) } } }]
   }
 }
 
@@ -68,6 +68,12 @@ class FakeLoader extends Service {
 async function makeApp(config) {
   const app = new Context()
   await app.plugin(FakeLoader).await()
+  if (SystemPrompt.inject?.includes('sessionProjections')) {
+    const { default: SessionData } = await import(url('dsh-session-data-persisted/lib/index.js'))
+    const { default: SessionProjections } = await import(url('dsh-session-projection/lib/index.js'))
+    await app.plugin(SessionData).await()
+    await app.plugin(SessionProjections).await()
+  }
   await app.plugin(SystemPrompt, { personaPrefix: DEPLOY }).await()
   const fiber = config === undefined ? undefined : app.plugin(plugin, config)
   if (fiber !== undefined) await fiber.await()
@@ -99,7 +105,7 @@ assert.equal(personaOf(after), 'CUSTOM-PERSONA')
 assert.deepEqual(after.sections.map((s) => s.name), before.sections.map((s) => s.name), 'section 顺序不变')
 ok('replace：真实 waterfall 下改写 deployment:persona-prefix')
 
-updateVolatile(replaceFiber.config.persona, createVolatile('LIVE-UPDATED'))
+updateVolatile((replaceFiber.effectiveConfig ?? replaceFiber.config).persona, createVolatile('LIVE-UPDATED'))
 assert.equal(personaOf(await app.systemPrompt.assemble()), 'LIVE-UPDATED')
 ok('volatile 就地更新：不重挂插件也能读到新值（必须是引用现读）')
 

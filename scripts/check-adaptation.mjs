@@ -293,9 +293,9 @@ await test('package.json 仅保留 DSH 最低版本，不设置上限', () => {
   assert.ok(pkg.peerDependencies['@deepseek-ai/cosmokit'], '需要 cosmokit（isVolatile）')
   for (const [name, range] of Object.entries(pkg.peerDependencies)) {
     if (!name.startsWith('@deepseek-ai/dsh-')) continue
-    assert.equal(range, '>=0.1.7-rc.2', `${name} 应只保留 DSH 最低版本，不得设置最高版本`)
+    assert.equal(range, '>=0.1.7-rc.2 || ^0.3.0-rc.4', `${name} 应只保留 DSH 最低版本，不得设置最高版本`)
   }
-  assert.equal(pkg.dsh?.engines?.dsh, '>=0.1.7-rc.2', 'dsh.engines.dsh 应只声明最低版本')
+  assert.equal(pkg.dsh?.engines?.dsh, '>=0.1.7-rc.2 || ^0.3.0-rc.4', 'dsh.engines.dsh 应只声明最低版本')
   assert.ok(pkg.peerDependenciesMeta['@deepseek-ai/dsh-settings']?.optional, 'settings 应是可选依赖')
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'))
 })
