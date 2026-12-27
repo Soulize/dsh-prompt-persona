@@ -123,4 +123,16 @@ const appendApp = await makeApp({ persona: 'TAIL', mode: 'append' })
 assert.equal(personaOf(await appendApp.app.systemPrompt.assemble()), `${DEPLOY}\n\nTAIL`)
 ok('mode=append：追加到部署原文之后')
 
+const { PromptPersonaWebBackend } = await import('../lib/web.js')
+const backend = new PromptPersonaWebBackend(appendApp.app)
+const [sameDraft, offDraft, current] = await Promise.all([
+  backend.preview({ mode: 'append', persona: 'TAIL' }),
+  backend.preview({ mode: 'off', persona: 'TAIL' }),
+  backend.currentPromptText(),
+])
+assert.equal(sameDraft.previewPrompt, current)
+assert.equal(current.split('TAIL').length - 1, 1)
+assert.ok(offDraft.previewPrompt.includes(DEPLOY) && !offDraft.previewPrompt.includes('TAIL'))
+ok('预览经过实际组装：append 只出现一次，off 显示部署原文，不串入并发请求')
+
 console.log(`\n${passed} 通过`)
